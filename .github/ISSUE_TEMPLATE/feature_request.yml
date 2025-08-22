@@ -1,0 +1,195 @@
+name: ✨ Feature Request
+description: Suggest a new feature or enhancement
+title: "[FEATURE] "
+labels: ["enhancement", "needs-discussion"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por sugerir una nueva característica! ✨
+        
+        Tus ideas son valiosas para mejorar el proyecto. Por favor describe tu propuesta de la manera más detallada posible.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Verificaciones Previas
+      description: Antes de crear la solicitud de feature, por favor verifica
+      options:
+        - label: He buscado en issues existentes y no encontré una solicitud similar
+          required: true
+        - label: He revisado la documentación y roadmap
+          required: true
+        - label: Esta característica no está disponible en ninguna versión actual
+          required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 📂 Categoría
+      description: ¿Qué tipo de característica estás solicitando?
+      options:
+        - 🔧 Mejora de funcionalidad existente
+        - ✨ Nueva característica
+        - 🎨 Mejora de UI/UX
+        - 📊 Análisis y reportes
+        - 🚀 Performance y optimización
+        - 🔒 Seguridad
+        - 🌐 Integración con servicios externos
+        - 📱 Compatibilidad y accesibilidad
+        - 🛠️ Herramientas de desarrollo
+        - 📚 Documentación
+        - Otro (especificar en descripción)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: ⭐ Prioridad
+      description: ¿Qué tan importante es esta característica para ti?
+      options:
+        - 🔥 Crítica - Bloqueante para mi uso
+        - 📈 Alta - Mejoraría significativamente mi productividad
+        - 📊 Media - Sería útil pero no urgente
+        - 💡 Baja - Idea interesante para el futuro
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 🎯 Problema que Resuelve
+      description: ¿Qué problema específico resolvería esta característica?
+      placeholder: |
+        Ejemplo: Actualmente no puedo procesar archivos de audio, pero necesito extraer transcripciones de reuniones grabadas para incluirlas en mi análisis RAG...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 💡 Solución Propuesta
+      description: Describe en detalle cómo te imaginas que funcionaría esta característica
+      placeholder: |
+        Ejemplo: 
+        1. Agregar soporte para archivos MP3/WAV en el uploader
+        2. Integrar Whisper API para transcripción automática
+        3. Procesar la transcripción como texto en el RAG
+        4. Mostrar timestamp en las respuestas para referenciar momentos específicos del audio
+    validations:
+      required: true
+
+  - type: textarea
+    id: use_cases
+    attributes:
+      label: 📋 Casos de Uso
+      description: ¿En qué situaciones específicas usarías esta característica?
+      placeholder: |
+        - Análisis de reuniones corporativas grabadas
+        - Procesamiento de podcasts para investigación
+        - Transcripción de entrevistas académicas
+        - Análisis de contenido multimedia empresarial
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 🔄 Alternativas Consideradas
+      description: ¿Hay otras formas de resolver este problema que hayas considerado?
+      placeholder: |
+        - Usar herramientas externas para transcribir primero
+        - Procesar manualmente los archivos
+        - Buscar otras soluciones RAG que soporten audio
+        - Crear un script personalizado separado
+
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: 🎚️ Complejidad Estimada
+      description: ¿Qué tan compleja crees que sería implementar esto?
+      options:
+        - 🟢 Simple - Cambio menor en código existente
+        - 🟡 Moderada - Requiere nueva funcionalidad pero factible
+        - 🟠 Compleja - Cambios significativos en arquitectura
+        - 🔴 Muy compleja - Reescritura parcial o dependencias mayores
+        - 🤷 No estoy seguro
+
+  - type: textarea
+    id: technical_details
+    attributes:
+      label: 🔧 Detalles Técnicos (Opcional)
+      description: Si tienes conocimiento técnico, comparte ideas sobre implementación
+      placeholder: |
+        - APIs o librerías que podrían usarse
+        - Consideraciones de performance
+        - Posibles desafíos técnicos
+        - Ejemplos de código o pseudocódigo
+        - Referencias a implementaciones similares
+
+  - type: dropdown
+    id: version_target
+    attributes:
+      label: 🎯 Versión Objetivo
+      description: ¿En qué versión te gustaría ver esta característica?
+      options:
+        - app.py (Básico) - Mantener simplicidad
+        - RAG_Simple.py (Intermedio) - Balance funcionalidad/simplicidad
+        - RAG_Professional.py (Completo) - Máxima funcionalidad
+        - Nueva versión especializada
+        - Todas las versiones (con diferentes niveles de implementación)
+        - No tengo preferencia
+
+  - type: textarea
+    id: mockups
+    attributes:
+      label: 🎨 Mockups o Wireframes (Opcional)
+      description: Si tienes ideas visuales, puedes describirlas o adjuntar enlaces a imágenes
+      placeholder: |
+        - Describe cómo se vería en la interfaz
+        - Adjunta enlaces a mockups si los tienes
+        - Referencia otras aplicaciones con funcionalidad similar
+
+  - type: input
+    id: deadline
+    attributes:
+      label: 📅 Timeline (Opcional)
+      description: ¿Hay alguna fecha límite para cuando necesitarías esta característica?
+      placeholder: "Ej: Para proyecto que inicia en Q1 2025"
+
+  - type: checkboxes
+    id: resources
+    attributes:
+      label: 📚 Recursos y Referencias
+      description: Marca si tienes alguno de estos recursos
+      options:
+        - label: Puedo proporcionar datos de prueba
+        - label: Tengo documentación técnica relevante
+        - label: Conozco APIs o servicios útiles para esto
+        - label: Puedo ayudar con testing
+        - label: Tengo ejemplos de implementaciones similares
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: 🤝 Contribución
+      description: ¿Cómo podrías contribuir a implementar esta característica?
+      options:
+        - label: Puedo ayudar con el diseño y especificación
+        - label: Puedo contribuir código (Python/Streamlit)
+        - label: Puedo ayudar con testing y QA
+        - label: Puedo proporcionar documentación
+        - label: Puedo ayudar con casos de uso y validación
+        - label: Solo puedo proporcionar feedback como usuario
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 💬 Información Adicional
+      description: Cualquier otra información que consideres relevante
+      placeholder: |
+        - Enlaces a recursos útiles
+        - Experiencias con herramientas similares
+        - Consideraciones especiales
+        - Impacto esperado en tu workflow

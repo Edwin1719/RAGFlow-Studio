@@ -1,0 +1,340 @@
+name: 🎉 Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., v1.2.0)'
+        required: true
+        type: string
+
+env:
+  PYTHON_VERSION: "3.9"
+
+jobs:
+  # ================================
+  # Validate Release
+  # ================================
+  validate:
+    name: 🔍 Validate Release
+    runs-on: ubuntu-latest
+    
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    
+    steps:
+    - name: 📥 Checkout Code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        
+    - name: 🏷️ Extract Version Info
+      id: version
+      run: |
+        if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          VERSION="${{ github.event.inputs.version }}"
+        else
+          VERSION=${GITHUB_REF#refs/tags/}
+        fi
+        echo "version=${VERSION}" >> $GITHUB_OUTPUT
+        echo "tag=${VERSION}" >> $GITHUB_OUTPUT
+        echo "📌 Release version: ${VERSION}"
+        
+    - name: 🔍 Validate Version Format
+      run: |
+        VERSION="${{ steps.version.outputs.version }}"
+        if [[ ! $VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "❌ Invalid version format: $VERSION"
+          echo "Expected format: vX.Y.Z (e.g., v1.2.0)"
+          exit 1
+        fi
+        echo "✅ Version format is valid"
+        
+    - name: 📋 Check CHANGELOG
+      run: |
+        VERSION="${{ steps.version.outputs.version }}"
+        if ! grep -q "\[${VERSION#v}\]" CHANGELOG.md; then
+          echo "⚠️ Version ${VERSION#v} not found in CHANGELOG.md"
+          echo "Please update CHANGELOG.md before releasing"
+          exit 1
+        fi
+        echo "✅ CHANGELOG.md contains release notes"
+
+  # ================================
+  # Build Release Artifacts
+  # ================================
+  build:
+    name: 📦 Build Release
+    runs-on: ubuntu-latest
+    needs: validate
+    
+    steps:
+    - name: 📥 Checkout Code
+      uses: actions/checkout@v4
+      
+    - name: 🐍 Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+        
+    - name: 🔧 Install Build Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install build twine
+        pip install -r requirements.txt
+        
+    - name: 📝 Update Version in pyproject.toml
+      run: |
+        VERSION="${{ needs.validate.outputs.version }}"
+        VERSION_NUM=${VERSION#v}
+        sed -i "s/version = \".*\"/version = \"$VERSION_NUM\"/" pyproject.toml
+        echo "📌 Updated version to $VERSION_NUM"
+        
+    - name: 📦 Build Python Package
+      run: |
+        python -m build
+        echo "📦 Package built successfully"
+        
+    - name: 🔍 Verify Package
+      run: |
+        twine check dist/*
+        echo "✅ Package verification passed"
+        
+    - name: 📤 Upload Package Artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: python-package
+        path: dist/
+        
+    - name: 🎯 Create Portable Release
+      run: |
+        VERSION="${{ needs.validate.outputs.version }}"
+        
+        # Crear directorio de release
+        mkdir -p release/rag-multimodal-$VERSION
+        
+        # Copiar archivos principales
+        cp *.py release/rag-multimodal-$VERSION/
+        cp requirements.txt release/rag-multimodal-$VERSION/
+        cp README.md release/rag-multimodal-$VERSION/
+        cp LICENSE release/rag-multimodal-$VERSION/
+        cp .env.example release/rag-multimodal-$VERSION/
+        cp -r Fuentes/ release/rag-multimodal-$VERSION/ 2>/dev/null || true
+        
+        # Crear script de instalación
+        cat > release/rag-multimodal-$VERSION/install.sh << 'EOF'
+        #!/bin/bash
+        echo "🚀 Installing RAG Multimodal..."
+        python -m venv RAG
+        source RAG/bin/activate
+        pip install -r requirements.txt
+        echo "✅ Installation complete!"
+        echo "📋 Next steps:"
+        echo "1. Copy .env.example to .env and add your API keys"
+        echo "2. Run: streamlit run app.py (basic) or RAG_Professional.py (full)"
+        EOF
+        
+        cat > release/rag-multimodal-$VERSION/install.bat << 'EOF'
+        @echo off
+        echo 🚀 Installing RAG Multimodal...
+        python -m venv RAG
+        call RAG\Scripts\activate
+        pip install -r requirements.txt
+        echo ✅ Installation complete!
+        echo 📋 Next steps:
+        echo 1. Copy .env.example to .env and add your API keys
+        echo 2. Run: streamlit run app.py (basic) or RAG_Professional.py (full)
+        pause
+        EOF
+        
+        chmod +x release/rag-multimodal-$VERSION/install.sh
+        
+        # Crear archivo ZIP
+        cd release
+        zip -r rag-multimodal-$VERSION.zip rag-multimodal-$VERSION/
+        cd ..
+        
+        echo "📦 Portable release created"
+        
+    - name: 📤 Upload Release Artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: release-artifacts
+        path: release/
+
+  # ================================
+  # Create GitHub Release
+  # ================================
+  release:
+    name: 🎉 Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [validate, build]
+    
+    steps:
+    - name: 📥 Checkout Code
+      uses: actions/checkout@v4
+      
+    - name: 📥 Download Release Artifacts
+      uses: actions/download-artifact@v3
+      with:
+        name: release-artifacts
+        path: release/
+        
+    - name: 📥 Download Python Package
+      uses: actions/download-artifact@v3
+      with:
+        name: python-package
+        path: dist/
+        
+    - name: 📋 Extract Release Notes
+      id: release_notes
+      run: |
+        VERSION="${{ needs.validate.outputs.version }}"
+        VERSION_NUM=${VERSION#v}
+        
+        # Extraer notas de release del CHANGELOG
+        awk "/## \[${VERSION_NUM}\]/,/## \[/{if(/## \[${VERSION_NUM}\]/) p=1; else if(/## \[/ && p) exit; if(p && !/## \[${VERSION_NUM}\]/) print}" CHANGELOG.md > release_notes.md
+        
+        # Si no hay notas específicas, usar template
+        if [ ! -s release_notes.md ]; then
+          cat > release_notes.md << EOF
+        ## 🚀 RAG Multimodal ${VERSION}
+        
+        ### ✨ Highlights
+        - Latest stable release of RAG Multimodal system
+        - Powered by Docling (IBM Research) for advanced document processing
+        - Multimodal support: PDF, DOCX, PPTX, images, and more
+        - Enhanced AI capabilities with GPT-4o and GPT-4V
+        
+        ### 📦 What's Included
+        - **app.py**: Basic RAG system (PyPDF2 + FAISS)
+        - **RAG_Simple.py**: Intermediate version with Docling
+        - **RAG_Professional.py**: Full-featured professional version
+        
+        ### 🛠️ Installation
+        1. Download and extract the release
+        2. Run install.sh (Linux/Mac) or install.bat (Windows)
+        3. Configure .env with your API keys
+        4. Launch with \`streamlit run RAG_Professional.py\`
+        
+        For detailed documentation, see README.md
+        EOF
+        fi
+        
+        echo "📝 Release notes prepared"
+        
+    - name: 🎉 Create GitHub Release
+      uses: ncipollo/release-action@v1
+      with:
+        tag: ${{ needs.validate.outputs.tag }}
+        name: "RAG Multimodal ${{ needs.validate.outputs.version }}"
+        bodyFile: release_notes.md
+        draft: false
+        prerelease: false
+        artifacts: |
+          release/rag-multimodal-${{ needs.validate.outputs.version }}.zip
+          dist/*
+        token: ${{ secrets.GITHUB_TOKEN }}
+
+  # ================================
+  # Publish to PyPI
+  # ================================
+  pypi:
+    name: 📤 Publish to PyPI
+    runs-on: ubuntu-latest
+    needs: [validate, build, release]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    
+    steps:
+    - name: 📥 Download Python Package
+      uses: actions/download-artifact@v3
+      with:
+        name: python-package
+        path: dist/
+        
+    - name: 📤 Publish to Test PyPI
+      uses: pypa/gh-action-pypi-publish@release/v1
+      with:
+        password: ${{ secrets.TEST_PYPI_API_TOKEN }}
+        repository_url: https://test.pypi.org/legacy/
+      continue-on-error: true
+        
+    - name: 📤 Publish to PyPI
+      uses: pypa/gh-action-pypi-publish@release/v1
+      with:
+        password: ${{ secrets.PYPI_API_TOKEN }}
+      continue-on-error: true
+
+  # ================================
+  # Deploy Docker Image
+  # ================================
+  docker:
+    name: 🐳 Docker Release
+    runs-on: ubuntu-latest
+    needs: [validate, build, release]
+    
+    steps:
+    - name: 📥 Checkout Code
+      uses: actions/checkout@v4
+      
+    - name: 🐳 Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+      
+    - name: 🔑 Login to DockerHub
+      uses: docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+      continue-on-error: true
+      
+    - name: 🏗️ Build and Push Docker Image
+      uses: docker/build-push-action@v4
+      with:
+        context: .
+        push: true
+        tags: |
+          edwinquintero/rag-multimodal:latest
+          edwinquintero/rag-multimodal:${{ needs.validate.outputs.version }}
+        labels: |
+          org.opencontainers.image.title=RAG Multimodal
+          org.opencontainers.image.description=Advanced multimodal RAG system with Docling
+          org.opencontainers.image.version=${{ needs.validate.outputs.version }}
+          org.opencontainers.image.source=https://github.com/Edwin1719/RAG_CHATBOT
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+      continue-on-error: true
+
+  # ================================
+  # Post-Release Tasks
+  # ================================
+  post-release:
+    name: 🎊 Post-Release Tasks
+    runs-on: ubuntu-latest
+    needs: [validate, build, release, pypi, docker]
+    if: always()
+    
+    steps:
+    - name: 📥 Checkout Code
+      uses: actions/checkout@v4
+      
+    - name: 📢 Success Notification
+      if: needs.release.result == 'success'
+      run: |
+        VERSION="${{ needs.validate.outputs.version }}"
+        echo "🎉 Release $VERSION completed successfully!"
+        echo "📦 GitHub Release: https://github.com/Edwin1719/RAG_CHATBOT/releases/tag/$VERSION"
+        echo "🐍 PyPI Package: https://pypi.org/project/rag-multimodal-docling/"
+        echo "🐳 Docker Image: docker pull edwinquintero/rag-multimodal:$VERSION"
+        
+    - name: ⚠️ Failure Notification
+      if: needs.release.result == 'failure'
+      run: |
+        echo "❌ Release process failed!"
+        echo "🔍 Check the workflow logs for details"
+        echo "Release: ${{ needs.release.result }}"
+        echo "PyPI: ${{ needs.pypi.result }}"
+        echo "Docker: ${{ needs.docker.result }}"

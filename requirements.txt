@@ -1,0 +1,37 @@
+# RAG CHATBOT - Dependencias Unificadas
+# Soporta tanto app.py (básico) como RAG_Optimized.py (con Docling)
+
+# ==================== CORE FRAMEWORK ====================
+streamlit>=1.28.0
+python-dotenv>=1.0.0
+
+# ==================== PROCESAMIENTO DE DOCUMENTOS ====================
+# Para app.py (básico)
+PyPDF2>=3.0.0
+
+# Para RAG_Optimized.py (con Docling de IBM)
+docling 	# IBM Docling - AI-driven document processing (versión estable)
+firecrawl-py 	# Procesamiento URLs
+
+# ==================== LANGCHAIN Y IA ====================
+langchain>=0.0.350
+langchain-openai>=0.0.5
+langchain-community>=0.0.10
+langchain-core>=0.1.0
+openai>=1.10.0
+
+# ==================== VECTOR STORES ====================
+# FAISS (usado en app.py básico) - se instala automáticamente con langchain-community
+chromadb>=0.4.0          # Vector store optimizado
+
+# ==================== INTERFAZ Y UTILIDADES ====================
+st-social-media-links>=0.1.0
+
+# ==================== PROCESAMIENTO CIENTÍFICO ====================
+# Docling incluye sus propias dependencias optimizadas
+numpy>=1.24.0
+pandas>=2.0.0            # Para manejo de datos básico
+
+# ==================== OPCIONAL: DEPENDENCIAS ADICIONALES ====================
+# Docling maneja internamente la mayoría de procesamiento
+# Solo agregamos lo básico para compatibilidad con app.py original
